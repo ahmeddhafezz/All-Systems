@@ -107,6 +107,20 @@ h1{font-family:var(--display);font-size:clamp(26px,5.5vw,36px);line-height:1.1;m
 #convPop input{font:20px "KalamInk",cursive;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--bg);color:var(--ink);width:100%}
 #convPop .row{display:flex;gap:6px;flex-wrap:wrap}
 #convPop .t{font-size:12px;color:var(--muted)}
+#voicePop{position:fixed;z-index:9001;left:50%;transform:translateX(-50%);bottom:12px;width:min(540px,94vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 32px rgba(0,0,0,.28);padding:12px;display:grid;gap:9px}
+#voicePop .vt{font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+#voicePop textarea{font:26px/1.35 "KalamInk",cursive;min-height:96px;max-height:40vh;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+#voicePop .vrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#voicePop button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer}
+#voicePop button.pri{background:#1f6f43;border-color:#1f6f43;color:#fff;font-weight:600}
+#voicePop button.mic.live{background:#c62828;border-color:#c62828;color:#fff;animation:vpulse 1.2s infinite}
+@keyframes vpulse{50%{opacity:.7}}
+#voicePop button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+#voicePop .dot{width:24px;height:24px;padding:0;border-radius:50%}
+#voicePop .vmsg{font-size:13px;color:var(--muted);min-height:1em}
+#voiceBanner{position:fixed;z-index:9002;top:10px;left:50%;transform:translateX(-50%);background:#1f6f43;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
+#voiceBanner button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:5px 11px;background:#fff;color:#1f6f43;cursor:pointer}
+.fab-col .voice{font-size:19px}
 .sizes{display:contents}
 .fab-col .neat{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:16px}
 .fab-col .neat small{font-size:9px;margin-top:1px;font-weight:700;color:var(--muted)}
@@ -592,7 +606,7 @@ function inkBar(){
     if (t.kind === "e") return `<button type="button" data-tool="er" aria-label="${t.label}" title="${t.label}" aria-pressed="${INK.tool==="er"}">🧽</button>`;
     if (t.kind === "i") return `<button type="button" class="ink" data-tool="${k}" aria-label="${t.label}" title="${t.label}" aria-pressed="${INK.tool===k}"><span style="font-size:18px;line-height:1;border-bottom:4px solid ${t.c};padding-bottom:1px">✒️</span></button>`;
     return `<button type="button" class="${t.kind==="h"||t.kind==="w"?"hl":""}${t.kind==="w"?" wo":""}" data-tool="${k}" aria-label="${t.label}" title="${t.label}" aria-pressed="${INK.tool===k}"><span class="sw" style="background:${t.c}"></span></button>`; };
-  const tools = INK.on ? `<div class="fab-col"><button type="button" data-tool="hd" aria-label="${TOOLS.hd.label}" title="${TOOLS.hd.label}" aria-pressed="${INK.tool==="hd"}">✋</button><i class="sep"></i>${sw("hy")}${sw("ho")}${sw("hw")}<i class="sep"></i>${sw("pk")}${sw("pr")}${sw("pb")}<i class="sep"></i>${sw("ik")}${sw("ib")}<i class="sep"></i><button type="button" data-act="conv" class="conv" aria-pressed="${!!INK.conv}" title="Convert my handwriting into neat text (needs internet). Tap a converted word to fix it." aria-label="Convert handwriting to neat text ${INK.conv ? "on" : "off"}">Aa</button><button type="button" data-act="neat" class="neat" aria-pressed="${INK.neat>0}" title="Neat writing: smooths your pen strokes and makes each word smaller after you pause. Tap to change size." aria-label="Neat writing ${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}">✨<small>${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}</small></button>${sw("er")}${TOOLS[INK.tool] && !["e","m"].includes(TOOLS[INK.tool].kind) ? `<i class="sep"></i><span class="sizes">${INK_SIZES.map(([n,m]) => { const px = Math.max(3, Math.round((TOOLS[INK.tool].kind === "h" || TOOLS[INK.tool].kind === "w" ? 9 : 6) * m)); return `<button type="button" data-size="${m}" aria-label="Thickness ${n}" title="Thickness ${n}" aria-pressed="${inkMult(INK.tool)===m}"><span class="dot" style="width:${px}px;height:${px}px;background:${TOOLS[INK.tool].c}"></span></button>`; }).join("")}</span>` : ""}<button type="button" data-act="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-act="clear" class="danger${INK.clearArm?" armed":""}" aria-label="Clear this card's notes" title="Clear this card's notes">${INK.clearArm ? "Sure?" : "🗑"}</button><i class="sep"></i><button type="button" data-act="pos" class="pos" aria-label="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}" title="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}">${INK.pos==="top" ? "⬅" : "⬆"}</button></div>` : "";
+  const tools = INK.on ? `<div class="fab-col"><button type="button" data-tool="hd" aria-label="${TOOLS.hd.label}" title="${TOOLS.hd.label}" aria-pressed="${INK.tool==="hd"}">✋</button><i class="sep"></i>${sw("hy")}${sw("ho")}${sw("hw")}<i class="sep"></i>${sw("pk")}${sw("pr")}${sw("pb")}<i class="sep"></i>${sw("ik")}${sw("ib")}<i class="sep"></i><button type="button" data-act="conv" class="conv" aria-pressed="${!!INK.conv}" title="Convert my handwriting into neat text (needs internet). Tap a converted word to fix it." aria-label="Convert handwriting to neat text ${INK.conv ? "on" : "off"}">Aa</button><button type="button" data-act="voice" class="voice" title="Voice note: speak, then tap where to put the text" aria-label="Voice note">🎙</button><button type="button" data-act="neat" class="neat" aria-pressed="${INK.neat>0}" title="Neat writing: smooths your pen strokes and makes each word smaller after you pause. Tap to change size." aria-label="Neat writing ${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}">✨<small>${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}</small></button>${sw("er")}${TOOLS[INK.tool] && !["e","m"].includes(TOOLS[INK.tool].kind) ? `<i class="sep"></i><span class="sizes">${INK_SIZES.map(([n,m]) => { const px = Math.max(3, Math.round((TOOLS[INK.tool].kind === "h" || TOOLS[INK.tool].kind === "w" ? 9 : 6) * m)); return `<button type="button" data-size="${m}" aria-label="Thickness ${n}" title="Thickness ${n}" aria-pressed="${inkMult(INK.tool)===m}"><span class="dot" style="width:${px}px;height:${px}px;background:${TOOLS[INK.tool].c}"></span></button>`; }).join("")}</span>` : ""}<button type="button" data-act="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-act="clear" class="danger${INK.clearArm?" armed":""}" aria-label="Clear this card's notes" title="Clear this card's notes">${INK.clearArm ? "Sure?" : "🗑"}</button><i class="sep"></i><button type="button" data-act="pos" class="pos" aria-label="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}" title="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}">${INK.pos==="top" ? "⬅" : "⬆"}</button></div>` : "";
   return `<button type="button" class="tog" data-act="toggle" aria-pressed="${INK.on}" aria-label="${INK.on ? "Stop drawing" : "Draw on the answer"}" title="${INK.on ? "Stop drawing" : "Draw on the answer"}">${INK.on ? "✓" : "✏️"}</button>${tools}`;
 }
 function inkRefreshBar(){ const f = $("inkfab"); if (!f) return; const cd = $("card"); if (cd) cd.classList.toggle("panmode", INK.on && INK.tool === "hd"); f.classList.toggle("top", INK.pos === "top"); f.innerHTML = inkBar(); f.hidden = !((view.flipped || prefs.study) && view.queue[0]); vvPlace(); }
@@ -652,6 +666,7 @@ function convFont(px){ return `${px*1.3}px "KalamInk", "Comic Sans MS", cursive`
 /* draw a converted word */
 function inkText(cv, st, S){
   const g = cv.getContext("2d"); g.globalAlpha = 1; g.fillStyle = st.c; g.textBaseline = "middle"; g.font = convFont(st.s * S);
+  if (st.v) { st.txt.split("\n").forEach((l, i) => g.fillText(l, st.x * S, (st.y + i * voiceLH(st.s)) * S)); return; }
   g.fillText(st.txt, st.x * S, st.y * S);
 }
 /* width of a converted word, in page-width units */
@@ -716,6 +731,7 @@ function shapeSplit(sts){
 }
 /* correction popup: tap a converted word */
 function convPopup(st, x, y, scan){
+  if (st.v) return voicePopup(st, scan);
   let pop = document.getElementById("convPop"); if (pop) pop.remove();
   pop = document.createElement("div"); pop.id = "convPop";
   const esc2 = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
@@ -745,6 +761,141 @@ function convPopup(st, x, y, scan){
   };
 }
 document.addEventListener("pointerdown", e => { const p = document.getElementById("convPop"); if (p && !p.contains(e.target)) p.remove(); }, true);
+
+const VOICE = {rec:null, on:false, base:"", place:null, eat:false};
+const VOICE_SIZES = [["S",0.019],["M",0.024],["L",0.031]];
+const VOICE_COLS = [["#1d1d1d","Black"],["#1f4fd1","Blue"],["#d32f2f","Red"],["#1638a8","Ink blue"]];
+try { VOICE.si = +localStorage.getItem("surgery-voice-size"); if (!(VOICE.si >= 0 && VOICE.si < 3)) VOICE.si = 1; } catch(e) { VOICE.si = 1; }
+try { VOICE.c = localStorage.getItem("surgery-voice-c") || ""; } catch(e) { VOICE.c = ""; }
+function voiceColor(){ if (VOICE.c) return VOICE.c; const t = TOOLS[INK.tool]; return t && (t.kind === "p" || t.kind === "i") ? t.c : "#1d1d1d"; }
+/* line height of a voice note, in page-width units */
+function voiceLH(s){ return s * 1.6; }
+/* break the text into lines that fit between the tap point and the right edge */
+function voiceWrap(txt, s, maxW){
+  const out = [];
+  for (const para of String(txt).split(/\n/)) {
+    let line = "";
+    for (const w of para.split(/\s+/).filter(Boolean)) {
+      const t = line ? line + " " + w : w;
+      if (line && convWidth(t, s) > maxW) { out.push(line); line = w; } else line = t;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+/* hit-box points (eraser + tap-to-edit use st.p) */
+function voiceBox(st){
+  const lines = st.txt.split("\n"), lh = voiceLH(st.s);
+  const w = Math.max(st.s, ...lines.map(l => convWidth(l, st.s)));
+  const y0 = st.y - st.s * 0.5, y1 = st.y + (lines.length - 1) * lh + st.s * 0.5;
+  const nx = Math.max(2, Math.ceil(w / 0.02)), ny = Math.max(1, Math.ceil((y1 - y0) / 0.02)), P = [];
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) P.push([+(st.x + w * i / nx).toFixed(4), +(y0 + (y1 - y0) * j / ny).toFixed(4)]);
+  st.p = P; st.w = 0.004;
+}
+function voiceStop(){ VOICE.on = false; try { VOICE.rec && VOICE.rec.stop(); } catch(e) {} VOICE.rec = null; }
+function voiceClose(){ voiceStop(); const p = document.getElementById("voicePop"); if (p) p.remove(); }
+function voiceBanner(show){
+  let b = document.getElementById("voiceBanner"); if (b) b.remove(); if (!show) return;
+  b = document.createElement("div"); b.id = "voiceBanner";
+  b.innerHTML = `<span>📍 Tap on the card where the note should start</span><button type="button">Cancel</button>`;
+  b.querySelector("button").onclick = () => { VOICE.place = null; voiceBanner(false); };
+  document.body.appendChild(b);
+}
+/* the voice panel — new note (st = null) or edit an existing one */
+function voicePopup(st, scan){
+  voiceClose(); voiceBanner(false); VOICE.place = null;
+  const pop = document.createElement("div"); pop.id = "voicePop";
+  let si = st ? Math.max(0, VOICE_SIZES.findIndex(z => Math.abs(z[1] - st.s) < 1e-4)) : VOICE.si, col = st ? st.c : voiceColor();
+  if (st && si < 0) si = 1;
+  pop.innerHTML = `<div class="vt"><span>${st ? "✏️ Edit voice note" : "🎙 Voice note"}</span><button type="button" data-a="x" aria-label="Close">✕</button></div>
+    <textarea placeholder="Tap Start and speak — or type here" autocapitalize="sentences"></textarea>
+    <div class="vrow"><button type="button" data-a="mic" class="mic">🎙 Start</button>
+      <span style="flex:1"></span>
+      ${VOICE_SIZES.map((z, i) => `<button type="button" data-s="${i}" aria-pressed="${i === si}" title="Text size ${z[0]}">${z[0]}</button>`).join("")}
+      ${VOICE_COLS.map(([c, n]) => `<button type="button" class="dot" data-c="${c}" aria-pressed="${c === col}" title="${n}" style="background:${c};border-color:${c}"></button>`).join("")}</div>
+    <div class="vrow">${st
+      ? `<button type="button" data-a="save" class="pri">✓ Save</button><button type="button" data-a="move">✥ Move</button><button type="button" data-a="del">🗑 Delete</button>`
+      : `<button type="button" data-a="place" class="pri">📍 Place on card</button>`}</div>
+    <div class="vmsg"></div>`;
+  document.body.appendChild(pop);
+  const ta = pop.querySelector("textarea"), msg = pop.querySelector(".vmsg");
+  ta.value = st ? (st.raw || st.txt) : "";
+  ta.addEventListener("input", () => { VOICE.base = ta.value.trim(); });
+  pop.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.s != null) { si = +b.dataset.s; pop.querySelectorAll("[data-s]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    if (b.dataset.c) { col = b.dataset.c; pop.querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    const a = b.dataset.a, txt = ta.value.trim();
+    if (a === "x") { voiceClose(); return; }
+    if (a === "mic") { voiceMic(pop); return; }
+    const c = INK.card; if (!c) { voiceClose(); return; }
+    if (!st && a === "place") {
+      if (!txt) { msg.textContent = "Say or type something first."; return; }
+      try { localStorage.setItem("surgery-voice-size", si); localStorage.setItem("surgery-voice-c", col); } catch(err) {}
+      VOICE.si = si; VOICE.c = col;
+      VOICE.place = {txt, s: VOICE_SIZES[si][1], c: col}; voiceClose(); voiceBanner(true); return;
+    }
+    if (!st) return;
+    const k = +scan.dataset.k, arr = inkStrokes(c.id, k), i = arr.indexOf(st);
+    if (a === "save") {
+      if (!txt) { msg.textContent = "The note is empty — use Delete to remove it."; return; }
+      INK.undo.push({t:"vedit", st, old:{txt: st.txt, raw: st.raw, s: st.s, c: st.c, p: st.p, w: st.w}});
+      st.raw = txt; st.s = VOICE_SIZES[si][1]; st.c = col; st.txt = voiceWrap(txt, st.s, Math.max(0.3, 0.97 - st.x)); voiceBox(st);
+      inkSave(); inkDraw(scan); voiceClose();
+    } else if (a === "move") {
+      VOICE.place = {move: st, fromK: k}; voiceClose(); voiceBanner(true);
+    } else if (a === "del") {
+      if (i >= 0) { arr.splice(i, 1); INK.undo.push({t:"erase", k, items:[[i, st]]}); inkSave(); inkDraw(scan); }
+      voiceClose();
+    }
+  });
+  if (!st) setTimeout(() => voiceMic(pop), 60);   // start listening straight away for a new note
+}
+function voiceMic(pop){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ta = pop.querySelector("textarea"), btn = pop.querySelector('[data-a="mic"]'), msg = pop.querySelector(".vmsg");
+  const idle = () => { btn.textContent = "🎙 Start"; btn.classList.remove("live"); };
+  if (VOICE.on) { voiceStop(); idle(); msg.textContent = "Stopped. Edit the text if needed, then place it."; return; }
+  if (!SR) { msg.textContent = "Voice typing isn't available in this browser — tap the box and use the 🎤 on your keyboard instead."; ta.focus(); return; }
+  const rec = new SR(); VOICE.rec = rec;
+  rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  VOICE.base = ta.value.trim();
+  rec.onresult = e => {
+    let fin = "", tmp = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else tmp += r[0].transcript; }
+    if (fin.trim()) VOICE.base = (VOICE.base + " " + fin.trim()).trim();
+    ta.value = (VOICE.base + (tmp.trim() ? " " + tmp.trim() : "")).trim();
+    ta.scrollTop = ta.scrollHeight;
+  };
+  rec.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { VOICE.on = false; msg.textContent = "The microphone is blocked for this page. Allow it in your browser's settings — or tap the box and use the 🎤 on your keyboard."; }
+    else if (e.error === "network") { VOICE.on = false; msg.textContent = "Voice typing needs an internet connection."; }
+    else if (e.error === "audio-capture") { VOICE.on = false; msg.textContent = "No microphone found."; }
+  };
+  rec.onend = () => { if (VOICE.on && VOICE.rec === rec && document.body.contains(pop)) { try { rec.start(); return; } catch(err) {} } if (VOICE.rec === rec) { VOICE.on = false; idle(); } };
+  try { rec.start(); VOICE.on = true; btn.textContent = "⏹ Stop"; btn.classList.add("live"); msg.textContent = "Listening… speak now. Tap Stop when you're done."; }
+  catch(err) { msg.textContent = "Couldn't start the microphone — tap the box and use the 🎤 on your keyboard."; }
+}
+/* the tap that places (or moves) a note */
+document.addEventListener("pointerdown", e => {
+  if (!VOICE.place || e.target.closest("#voiceBanner") || e.target.closest("#voicePop")) return;
+  const scan = e.target.closest("#card .scan"); const c = INK.card;
+  if (!scan || !c) return;                                   // taps elsewhere (scrolling, buttons) are ignored
+  e.preventDefault(); e.stopPropagation(); VOICE.eat = true;
+  const cp = scan.querySelector(".ink-p"), r = cp.getBoundingClientRect(), W = r.width || 1;
+  const x = Math.min(0.9, Math.max(0.005, (e.clientX - r.left) / W)), y = Math.max(0.01, (e.clientY - r.top) / W), k = +scan.dataset.k;
+  const pl = VOICE.place; VOICE.place = null; voiceBanner(false);
+  if (pl.move) {
+    const st = pl.move, from = inkStrokes(c.id, pl.fromK), idx = from.indexOf(st); if (idx < 0) return;
+    INK.undo.push({t:"vmove", st, fromK: pl.fromK, toK: k, idx, old:{x: st.x, y: st.y, txt: st.txt, p: st.p}});
+    from.splice(idx, 1); st.x = +x.toFixed(4); st.y = +y.toFixed(4); st.txt = voiceWrap(st.raw || st.txt, st.s, Math.max(0.3, 0.97 - st.x)); voiceBox(st);
+    inkStrokes(c.id, k).push(st);
+    inkSave(); document.querySelectorAll("#card .scan").forEach(s => inkDraw(s)); return;
+  }
+  const st = {k:"t", v:1, c: pl.c, s: pl.s, x: +x.toFixed(4), y: +y.toFixed(4), raw: pl.txt, txt: voiceWrap(pl.txt, pl.s, Math.max(0.3, 0.97 - x))};
+  voiceBox(st); inkStrokes(c.id, k).push(st); INK.undo.push({t:"add", k}); inkSave(); inkDraw(scan);
+}, true);
+["pointerup", "click"].forEach(ev => document.addEventListener(ev, e => { if (VOICE.eat) { e.preventDefault(); e.stopPropagation(); if (ev === "click") VOICE.eat = false; } }, true));
 /* Fountain-style ink: smoothed curve whose width follows speed/pressure (slow = thicker, fast = thinner), tapered ends. */
 function inkFountain(g, st, S){
   const P = st.p, n = P.length; g.fillStyle = st.c; g.strokeStyle = st.c; g.lineCap = "round"; g.lineJoin = "round";
@@ -977,6 +1128,8 @@ function inkUndo(){
   else if (a.t === "unconv") { const arr = inkStrokes(c.id, a.k); a.back.forEach(o => { const j = arr.indexOf(o); if (j >= 0) arr.splice(j, 1); }); arr.splice(Math.min(a.i, arr.length), 0, a.st); }
   else if (a.t === "conv2") { const arr = inkStrokes(c.id, a.k); a.items.forEach(it => { const i = arr.indexOf(it); if (i >= 0) arr.splice(i, 1); }); a.sts.forEach((st, j) => { st.p = a.origs[j].map(q => q.slice()); if (!arr.includes(st)) arr.push(st); }); }
   else if (a.t === "retxt") { a.st.txt = a.old; convBox(a.st); }
+  else if (a.t === "vmove") { const to = inkStrokes(c.id, a.toK), i = to.indexOf(a.st); if (i >= 0) to.splice(i, 1); Object.assign(a.st, a.old); const fr = inkStrokes(c.id, a.fromK); fr.splice(Math.min(a.idx, fr.length), 0, a.st); }
+  else if (a.t === "vedit") { Object.assign(a.st, a.old); }
   inkSave(); document.querySelectorAll("#card .scan").forEach(inkDraw);
 }
 $("inkfab").addEventListener("click", e => {
@@ -987,6 +1140,7 @@ $("inkfab").addEventListener("click", e => {
   if (b.dataset.tool) { INK.tool = b.dataset.tool; try { localStorage.setItem(LSI + "-tool", INK.tool); } catch(err) {} INK.clearArm = 0; inkRefreshBar(); return; }
   const act = b.dataset.act;
   if (act === "toggle") { INK.on = !INK.on; INK.clearArm = 0; $("card").classList.toggle("inking", INK.on); inkRefreshBar(); return; }
+  if (act === "voice") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); voicePopup(null); return; }
   if (act === "conv") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); INK.conv = !INK.conv; try { localStorage.setItem("surgery-ink-conv", INK.conv ? "1" : "0"); } catch(err) {} inkRefreshBar(); return; }
   if (act === "neat") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); INK.neat = (INK.neat + 1) % NEAT_STEPS.length; try { localStorage.setItem("surgery-ink-neat", String(INK.neat)); } catch(err) {} inkRefreshBar(); return; }
   if (act === "undo") { inkUndo(); return; }
@@ -1084,7 +1238,7 @@ setInterval(() => { if (ghTok && document.visibilityState === "visible") ghSync(
 ghShow(!!ghTok); if (ghTok) ghSync();
 
 /* ---------- Password lock: answers are stored encrypted ---------- */
-const ENC = { salt: "KN8bASfK4llqgaJXVVO6cw==", iter: 250000, check: "KnrhqYeXnel33IMloovgMIyhtRCAV41odKR60/7CNCXKM6CJEB4=", files: ["s-1.bin", "s-2.bin", "s-3.bin", "s-4.bin", "s-5.bin", "s-6.bin", "s-7.bin", "s-8.bin", "s-9.bin", "s-10.bin", "s-11.bin", "s-12.bin", "s-13.bin", "s-14.bin", "s-15.bin", "s-16.bin", "s-17.bin", "s-18.bin", "s-19.bin", "s-20.bin", "s-21.bin", "s-22.bin", "s-23.bin"], v: "1795963824" };
+const ENC = { salt: "KN8bASfK4llqgaJXVVO6cw==", iter: 250000, check: "ovJ8cCK/AxiEi2pz0uhxp9G4vFCl0urM0boEV0zpJdlB6uEmw7s=", files: ["s-1.bin", "s-2.bin", "s-3.bin", "s-4.bin", "s-5.bin", "s-6.bin", "s-7.bin", "s-8.bin", "s-9.bin", "s-10.bin", "s-11.bin", "s-12.bin", "s-13.bin", "s-14.bin", "s-15.bin", "s-16.bin", "s-17.bin", "s-18.bin", "s-19.bin", "s-20.bin", "s-21.bin", "s-22.bin", "s-23.bin"], v: "1795984764" };
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function keyFrom(pw) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
