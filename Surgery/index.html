@@ -121,6 +121,12 @@ h1{font-family:var(--display);font-size:clamp(26px,5.5vw,36px);line-height:1.1;m
 #voiceBanner{position:fixed;z-index:9002;top:10px;left:50%;transform:translateX(-50%);background:#1f6f43;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
 #voiceBanner button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:5px 11px;background:#fff;color:#1f6f43;cursor:pointer}
 .fab-col .voice{font-size:19px}
+#vAdj{position:absolute;z-index:30;border:2px dashed #1f6f43;border-radius:8px;background:rgba(31,111,67,.06);touch-action:none;cursor:move;box-sizing:border-box}
+#vAdj .vmv{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#1f6f43;color:#fff;display:grid;place-items:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#vAdj .vrs{position:absolute;right:-16px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:50%;background:#fff;color:#1f6f43;border:2px solid #1f6f43;display:grid;place-items:center;font-size:17px;font-weight:700;cursor:ew-resize;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#vAdj .vbar{position:absolute;bottom:100%;left:0;margin-bottom:8px;display:flex;gap:6px;white-space:nowrap}
+#vAdj .vbar button{font:inherit;font-size:14px;border:1px solid #1f6f43;background:#fff;color:#1f6f43;border-radius:999px;padding:5px 12px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#vAdj .vbar button[data-a=ok]{background:#1f6f43;color:#fff;font-weight:600}
 .sizes{display:contents}
 .fab-col .neat{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:16px}
 .fab-col .neat small{font-size:9px;margin-top:1px;font-weight:700;color:var(--muted)}
@@ -793,6 +799,60 @@ function voiceBox(st){
   for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) P.push([+(st.x + w * i / nx).toFixed(4), +(y0 + (y1 - y0) * j / ny).toFixed(4)]);
   st.p = P; st.w = 0.004;
 }
+function voiceMaxW(st){ return st.mw ? Math.max(st.s * 3, Math.min(st.mw, 0.995 - st.x)) : Math.max(0.3, 0.97 - st.x); }
+/* ---- move freely + change width: a frame around the note with a drag body and a width handle ---- */
+function voiceAdjClose(){ const o = document.getElementById("vAdj"); if (o) { o._done && o._done(); o.remove(); } }
+function voiceAdjust(st, scan){
+  voiceAdjClose(); voiceClose();
+  const c = INK.card; if (!c || !scan) return;
+  const cp = scan.querySelector(".ink-p"); if (!cp) return;
+  const old = {x: st.x, y: st.y, txt: st.txt, p: st.p, w: st.w, mw: st.mw};
+  let changed = false;
+  const o = document.createElement("div"); o.id = "vAdj";
+  o.innerHTML = `<div class="vbar"><button type="button" data-a="ok">✓ Done</button><button type="button" data-a="edit">✏️ Text</button></div><div class="vmv" title="Drag to move">✥</div><div class="vrs" title="Drag to change the width">↔</div>`;
+  scan.appendChild(o);
+  const geo = () => { const sr = scan.getBoundingClientRect(), r = cp.getBoundingClientRect(); return {W: r.width || 1, ox: r.left - sr.left, oy: r.top - sr.top}; };
+  const place = () => {
+    const {W, ox, oy} = geo(), lines = st.txt.split("\n");
+    const w = st.mw ? voiceMaxW(st) : Math.max(st.s, ...lines.map(l => convWidth(l, st.s)));
+    const y0 = st.y - st.s * 0.75, y1 = st.y + (lines.length - 1) * voiceLH(st.s) + st.s * 0.75;
+    Object.assign(o.style, {left: (ox + (st.x - st.s * 0.3) * W) + "px", top: (oy + y0 * W) + "px", width: ((w + st.s * 0.6) * W) + "px", height: ((y1 - y0) * W) + "px"});
+  };
+  const redraw = () => { inkDraw(scan); place(); };
+  o._done = () => { if (changed) { voiceBox(st); INK.undo.push({t:"vedit", st, old}); inkSave(); inkDraw(scan); } };
+  const drag = (e, mode) => {
+    e.preventDefault(); e.stopPropagation();
+    const {W} = geo(), sx = e.clientX, sy = e.clientY, x0 = st.x, y0 = st.y;
+    const mw0 = st.mw ? voiceMaxW(st) : Math.max(st.s * 3, ...st.txt.split("\n").map(l => convWidth(l, st.s)));
+    const tgt = e.currentTarget; try { tgt.setPointerCapture(e.pointerId); } catch(err) {}
+    const mv = ev => {
+      ev.preventDefault();
+      const dx = (ev.clientX - sx) / W, dy = (ev.clientY - sy) / W;
+      if (mode === "move") {
+        const wNow = st.mw ? Math.min(st.mw, 0.995 - st.x) : 0;
+        st.x = +Math.min(Math.max(0.003, x0 + dx), 0.995 - Math.max(st.s * 3, wNow || 0.05)).toFixed(4);
+        st.y = +Math.max(0.01, y0 + dy).toFixed(4);
+      } else {
+        st.mw = +Math.min(Math.max(st.s * 3, mw0 + dx), 0.995 - st.x).toFixed(4);
+      }
+      st.txt = voiceWrap(st.raw || st.txt, st.s, voiceMaxW(st)); changed = true; redraw();
+    };
+    const up = () => { tgt.removeEventListener("pointermove", mv); tgt.removeEventListener("pointerup", up); tgt.removeEventListener("pointercancel", up); voiceBox(st); inkSave(); };
+    tgt.addEventListener("pointermove", mv); tgt.addEventListener("pointerup", up); tgt.addEventListener("pointercancel", up);
+  };
+  o.addEventListener("pointerdown", e => {
+    if (e.target.closest(".vbar")) return;
+    drag(e, e.target.closest(".vrs") ? "size" : "move");
+  });
+  o.querySelector(".vbar").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
+    voiceAdjClose();
+    if (b.dataset.a === "edit") voicePopup(st, scan);
+  });
+  place();
+}
+/* tapping anywhere outside the frame finishes adjusting */
+document.addEventListener("pointerdown", e => { const o = document.getElementById("vAdj"); if (o && !o.contains(e.target)) voiceAdjClose(); }, true);
 function voiceStop(){ VOICE.on = false; try { VOICE.rec && VOICE.rec.stop(); } catch(e) {} VOICE.rec = null; }
 function voiceClose(){ voiceStop(); const p = document.getElementById("voicePop"); if (p) p.remove(); }
 function voiceBanner(show){
@@ -815,7 +875,7 @@ function voicePopup(st, scan){
       ${VOICE_SIZES.map((z, i) => `<button type="button" data-s="${i}" aria-pressed="${i === si}" title="Text size ${z[0]}">${z[0]}</button>`).join("")}
       ${VOICE_COLS.map(([c, n]) => `<button type="button" class="dot" data-c="${c}" aria-pressed="${c === col}" title="${n}" style="background:${c};border-color:${c}"></button>`).join("")}</div>
     <div class="vrow">${st
-      ? `<button type="button" data-a="save" class="pri">✓ Save</button><button type="button" data-a="move">✥ Move</button><button type="button" data-a="del">🗑 Delete</button>`
+      ? `<button type="button" data-a="save" class="pri">✓ Save</button><button type="button" data-a="adj">✥ Move / ↔ Width</button><button type="button" data-a="move">📍 Move by tapping</button><button type="button" data-a="del">🗑 Delete</button>`
       : `<button type="button" data-a="place" class="pri">📍 Place on card</button>`}</div>
     <div class="vmsg"></div>`;
   document.body.appendChild(pop);
@@ -840,9 +900,11 @@ function voicePopup(st, scan){
     const k = +scan.dataset.k, arr = inkStrokes(c.id, k), i = arr.indexOf(st);
     if (a === "save") {
       if (!txt) { msg.textContent = "The note is empty — use Delete to remove it."; return; }
-      INK.undo.push({t:"vedit", st, old:{txt: st.txt, raw: st.raw, s: st.s, c: st.c, p: st.p, w: st.w}});
-      st.raw = txt; st.s = VOICE_SIZES[si][1]; st.c = col; st.txt = voiceWrap(txt, st.s, Math.max(0.3, 0.97 - st.x)); voiceBox(st);
+      INK.undo.push({t:"vedit", st, old:{txt: st.txt, raw: st.raw, s: st.s, c: st.c, p: st.p, w: st.w, mw: st.mw}});
+      st.raw = txt; st.s = VOICE_SIZES[si][1]; st.c = col; st.txt = voiceWrap(txt, st.s, voiceMaxW(st)); voiceBox(st);
       inkSave(); inkDraw(scan); voiceClose();
+    } else if (a === "adj") {
+      voiceAdjust(st, scan);
     } else if (a === "move") {
       VOICE.place = {move: st, fromK: k}; voiceClose(); voiceBanner(true);
     } else if (a === "del") {
@@ -889,12 +951,12 @@ document.addEventListener("pointerdown", e => {
   if (pl.move) {
     const st = pl.move, from = inkStrokes(c.id, pl.fromK), idx = from.indexOf(st); if (idx < 0) return;
     INK.undo.push({t:"vmove", st, fromK: pl.fromK, toK: k, idx, old:{x: st.x, y: st.y, txt: st.txt, p: st.p}});
-    from.splice(idx, 1); st.x = +x.toFixed(4); st.y = +y.toFixed(4); st.txt = voiceWrap(st.raw || st.txt, st.s, Math.max(0.3, 0.97 - st.x)); voiceBox(st);
+    from.splice(idx, 1); st.x = +x.toFixed(4); st.y = +y.toFixed(4); st.txt = voiceWrap(st.raw || st.txt, st.s, voiceMaxW(st)); voiceBox(st);
     inkStrokes(c.id, k).push(st);
-    inkSave(); document.querySelectorAll("#card .scan").forEach(s => inkDraw(s)); return;
+    inkSave(); document.querySelectorAll("#card .scan").forEach(s => inkDraw(s)); setTimeout(() => voiceAdjust(st, scan), 30); return;
   }
   const st = {k:"t", v:1, c: pl.c, s: pl.s, x: +x.toFixed(4), y: +y.toFixed(4), raw: pl.txt, txt: voiceWrap(pl.txt, pl.s, Math.max(0.3, 0.97 - x))};
-  voiceBox(st); inkStrokes(c.id, k).push(st); INK.undo.push({t:"add", k}); inkSave(); inkDraw(scan);
+  voiceBox(st); inkStrokes(c.id, k).push(st); INK.undo.push({t:"add", k}); inkSave(); inkDraw(scan); setTimeout(() => voiceAdjust(st, scan), 30);
 }, true);
 ["pointerup", "click"].forEach(ev => document.addEventListener(ev, e => { if (VOICE.eat) { e.preventDefault(); e.stopPropagation(); if (ev === "click") VOICE.eat = false; } }, true));
 /* Fountain-style ink: smoothed curve whose width follows speed/pressure (slow = thicker, fast = thinner), tapered ends. */
@@ -1239,7 +1301,7 @@ setInterval(() => { if (ghTok && document.visibilityState === "visible") ghSync(
 ghShow(!!ghTok); if (ghTok) ghSync();
 
 /* ---------- Password lock: answers are stored encrypted ---------- */
-const ENC = { salt: "KN8bASfK4llqgaJXVVO6cw==", iter: 250000, check: "vyKMjB2Qljgriy/fkweKukuNbxlZ5uEBDIze0J/TzSzhLOIOpdQ=", files: ["s-1.bin", "s-2.bin", "s-3.bin", "s-4.bin", "s-5.bin", "s-6.bin", "s-7.bin", "s-8.bin", "s-9.bin", "s-10.bin", "s-11.bin", "s-12.bin", "s-13.bin", "s-14.bin", "s-15.bin", "s-16.bin", "s-17.bin", "s-18.bin", "s-19.bin", "s-20.bin", "s-21.bin", "s-22.bin", "s-23.bin"], v: "1796043825" };
+const ENC = { salt: "KN8bASfK4llqgaJXVVO6cw==", iter: 250000, check: "pbF0luKgWhQyzYzjjpMAWseGz3z74odaVjxp3XWSCtPsSoTwYuQ=", files: ["s-1.bin", "s-2.bin", "s-3.bin", "s-4.bin", "s-5.bin", "s-6.bin", "s-7.bin", "s-8.bin", "s-9.bin", "s-10.bin", "s-11.bin", "s-12.bin", "s-13.bin", "s-14.bin", "s-15.bin", "s-16.bin", "s-17.bin", "s-18.bin", "s-19.bin", "s-20.bin", "s-21.bin", "s-22.bin", "s-23.bin"], v: "1796047136" };
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function keyFrom(pw) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
