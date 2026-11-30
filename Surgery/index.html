@@ -108,6 +108,9 @@ h1{font-family:var(--display);font-size:clamp(26px,5.5vw,36px);line-height:1.1;m
 #voicePop button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
 #voicePop .dot{width:24px;height:24px;padding:0;border-radius:50%}
 #voicePop .vmsg{font-size:13px;color:var(--muted);min-height:1em}
+#voicePop .veng{font-size:13px;color:var(--muted)}
+#voicePop .veng button{font-size:13px;padding:5px 10px}
+#voicePop .vwm{font-size:12.5px;color:var(--muted)}
 #voiceBanner{position:fixed;z-index:9002;top:10px;left:50%;transform:translateX(-50%);background:#1f6f43;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
 #voiceBanner button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:5px 11px;background:#fff;color:#1f6f43;cursor:pointer}
 .fab-col .voice{font-size:19px}
@@ -868,8 +871,107 @@ function voiceAdjust(st, scan){
 }
 /* tapping anywhere outside the frame finishes adjusting */
 document.addEventListener("pointerdown", e => { const o = document.getElementById("vAdj"); if (o && !o.contains(e.target)) voiceAdjClose(); }, true);
+/* ---- Whisper speech recognition running on this device (transformers.js in a Web Worker) ---- */
+const WH_MODELS = { fast: ["onnx-community/whisper-base.en", "Fast", "Whisper base — about 80 MB to download once", "about 80 MB"],
+                    accurate: ["onnx-community/whisper-small.en", "Accurate", "Whisper small — about 250 MB to download once, slower, better with hard words", "about 250 MB"] };
+try { VOICE.eng = localStorage.getItem("surgery-voice-eng") || "browser"; VOICE.wm = localStorage.getItem("surgery-voice-wm") || "fast"; } catch(e) { VOICE.eng = "browser"; VOICE.wm = "fast"; }
+if (!WH_MODELS[VOICE.wm]) VOICE.wm = "fast";
+const WH = { worker: null, id: 0, cbs: {}, loaded: {} };
+const WH_SRC = `
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+env.allowLocalModels = false;
+let asr = null, cur = null;
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    if (!asr || cur !== m.model) {
+      asr = null;
+      asr = await pipeline("automatic-speech-recognition", m.model, {
+        device: "wasm", dtype: { encoder_model: "q8", decoder_model_merged: "q8" },
+        progress_callback: p => self.postMessage({ id: m.id, type: "progress", status: p.status, file: p.file || "", loaded: p.loaded || 0, total: p.total || 0 }) });
+      cur = m.model; self.postMessage({ id: m.id, type: "loaded" });
+    }
+    if (m.audio) { const out = await asr(m.audio, { chunk_length_s: 30, stride_length_s: 5 }); self.postMessage({ id: m.id, type: "done", text: out.text || "" }); }
+    else self.postMessage({ id: m.id, type: "done", text: "" });
+  } catch (err) { self.postMessage({ id: m.id, type: "error", error: String((err && err.message) || err) }); }
+};`;
+function whStatus(){
+  const m = WH_MODELS[VOICE.wm];
+  if (WH.loaded[m[0]]) return `Whisper ${m[1]} is ready on this device.`;
+  let cached = false; try { cached = localStorage.getItem("surgery-wh-" + m[0]) === "1"; } catch(e) {}
+  return cached ? `Whisper ${m[1]} is saved on this device — it loads in a few seconds.` : `Whisper ${m[1]}: the first use downloads ${m[3]} (Wi-Fi recommended); after that it works from this device.`;
+}
+function whWorker(){
+  if (WH.worker) return WH.worker;
+  const w = new Worker(URL.createObjectURL(new Blob([WH_SRC], { type: "text/javascript" })), { type: "module" });
+  w.onmessage = e => { const m = e.data, cb = WH.cbs[m.id]; if (cb) cb(m); };
+  w.onerror = e => { for (const id in WH.cbs) WH.cbs[id]({ type: "error", error: (e && e.message) || "worker failed" }); };
+  return WH.worker = w;
+}
+function whRun(audio, onProg){
+  const model = WH_MODELS[VOICE.wm][0];
+  return new Promise((res, rej) => {
+    const id = ++WH.id, files = {};
+    WH.cbs[id] = m => {
+      if (m.type === "progress") {
+        if (m.file && m.total) { files[m.file] = [m.loaded, m.total]; }
+        const L = Object.values(files), tot = L.reduce((a, x) => a + x[1], 0), got = L.reduce((a, x) => a + x[0], 0);
+        if (tot > 2e6 && got < tot) onProg && onProg(`Downloading Whisper ${WH_MODELS[VOICE.wm][1]}… ${Math.round(got / tot * 100)}% (${Math.round(got / 1e6)} of ${Math.round(tot / 1e6)} MB) — only the first time`);
+      } else if (m.type === "loaded") { WH.loaded[model] = true; try { localStorage.setItem("surgery-wh-" + model, "1"); } catch(e) {} onProg && onProg(audio ? "Transcribing…" : whStatus()); }
+      else if (m.type === "done") { delete WH.cbs[id]; res(m.text); }
+      else if (m.type === "error") { delete WH.cbs[id]; rej(new Error(m.error)); }
+    };
+    try { whWorker().postMessage({ id, model, audio }, audio ? [audio.buffer] : []); } catch (e) { delete WH.cbs[id]; rej(e); }
+  });
+}
+async function whToPCM(blob){
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+  const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+  try { ac.close(); } catch(e) {}
+  const n = Math.max(1, Math.ceil(buf.duration * 16000)), off = new OfflineAudioContext(1, n, 16000), src = off.createBufferSource();
+  src.buffer = buf; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0).slice();
+}
+function whStopRec(discard){
+  if (!VOICE.mr) return;
+  VOICE.mrDiscard = !!discard;
+  try { VOICE.mr.state !== "inactive" && VOICE.mr.stop(); } catch(e) {}
+}
+async function whisperMic(pop){
+  const ta = pop.querySelector("textarea"), btn = pop.querySelector('[data-a="mic"]'), msg = pop.querySelector(".vmsg"), st = pop.querySelector(".vwm");
+  const idle = () => { btn.textContent = "🎙 Start"; btn.classList.remove("live"); btn.disabled = false; };
+  if (VOICE.mr) { whStopRec(false); return; }
+  if (VOICE.whBusy) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder || !window.Worker) { msg.textContent = "This browser can't record audio here — switch Voice typing to Browser, or use the 🎤 on your keyboard."; return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { msg.textContent = "The microphone is blocked for this page. Allow it in your browser's settings — or use the 🎤 on your keyboard."; return; }
+  const chunks = [], mr = new MediaRecorder(stream); VOICE.mr = mr; VOICE.mrDiscard = false;
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); VOICE.mr = null;
+    if (VOICE.mrDiscard || !document.body.contains(pop)) { idle(); return; }
+    btn.textContent = "⏳ Working…"; btn.classList.remove("live"); btn.disabled = true; VOICE.whBusy = true;
+    msg.textContent = "Transcribing…";
+    try {
+      const audio = await whToPCM(new Blob(chunks, { type: mr.mimeType || "audio/mp4" }));
+      if (audio.length < 16000 * 0.4) { msg.textContent = "That was too short — tap Start and speak a little longer."; return; }
+      const text = (await whRun(audio, t => { msg.textContent = t; })).replace(/\s+/g, " ").trim();
+      if (!text || /^\[.*\]$|^\(.*\)$/.test(text)) { msg.textContent = "Didn't catch any words — try again a bit closer to the microphone."; return; }
+      if (document.body.contains(pop)) { ta.value = (ta.value.trim() + " " + text).trim(); VOICE.base = ta.value; ta.scrollTop = ta.scrollHeight; }
+      msg.textContent = "Done. Edit the text if needed, then place it — or tap Start to add more.";
+    } catch (e) {
+      msg.textContent = /fetch|network|Failed to load|import/i.test(e.message) ? "Couldn't download Whisper — it needs internet the first time. Check your connection and try again." : "Whisper couldn't run on this device (" + e.message.slice(0, 80) + "). Switch to Browser, or use the 🎤 on your keyboard.";
+    } finally { VOICE.whBusy = false; idle(); if (st && document.body.contains(pop)) st.textContent = whStatus(); }
+  };
+  mr.start(1000);
+  btn.textContent = "⏹ Stop"; btn.classList.add("live");
+  msg.textContent = "Recording… speak, then tap Stop. The text appears after you stop.";
+  // load the model while you speak
+  if (!WH.loaded[WH_MODELS[VOICE.wm][0]]) whRun(null, t => { if (st && document.body.contains(pop)) st.textContent = t; }).catch(e => { if (st) st.textContent = "Couldn't download Whisper — check your connection."; });
+}
 function voiceStop(){ VOICE.on = false; try { VOICE.rec && VOICE.rec.stop(); } catch(e) {} VOICE.rec = null; }
-function voiceClose(){ voiceStop(); const p = document.getElementById("voicePop"); if (p) p.remove(); }
+function voiceClose(){ voiceStop(); whStopRec(true); const p = document.getElementById("voicePop"); if (p) p.remove(); }
 function voiceBanner(show){
   let b = document.getElementById("voiceBanner"); if (b) b.remove(); if (!show) return;
   b = document.createElement("div"); b.id = "voiceBanner";
@@ -889,6 +991,12 @@ function voicePopup(st, scan){
       <span style="flex:1"></span>
       ${VOICE_SIZES.map((z, i) => `<button type="button" data-s="${i}" aria-pressed="${i === si}" title="Text size ${z[0]}">${z[0]}</button>`).join("")}
       ${VOICE_COLS.map(([c, n]) => `<button type="button" class="dot" data-c="${c}" aria-pressed="${c === col}" title="${n}" style="background:${c};border-color:${c}"></button>`).join("")}</div>
+    <div class="vrow veng">Voice typing:
+      <button type="button" data-eng="browser" aria-pressed="${VOICE.eng !== "whisper"}" title="Your browser's built-in speech recognition (live, free)">Browser</button>
+      <button type="button" data-eng="whisper" aria-pressed="${VOICE.eng === "whisper"}" title="Whisper AI running on this device (better medical words + punctuation)">Whisper (on device)</button>
+      <span class="vwmsel" ${VOICE.eng === "whisper" ? "" : "hidden"}>
+      ${Object.entries(WH_MODELS).map(([k, m]) => `<button type="button" data-wm="${k}" aria-pressed="${VOICE.wm === k}" title="${m[2]}">${m[1]}</button>`).join("")}</span></div>
+    <div class="vwm"></div>
     <div class="vrow">${st
       ? `<button type="button" data-a="save" class="pri">✓ Save</button><button type="button" data-a="adj">✥ Move / ↔ Width</button><button type="button" data-a="move">📍 Move by tapping</button><button type="button" data-a="del">🗑 Delete</button>`
       : `<button type="button" data-a="place" class="pri">📍 Place on card</button>`}</div>
@@ -901,6 +1009,20 @@ function voicePopup(st, scan){
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.s != null) { si = +b.dataset.s; pop.querySelectorAll("[data-s]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
     if (b.dataset.c) { col = b.dataset.c; pop.querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", x === b)); return; }
+    if (b.dataset.eng) {
+      if (VOICE.on || VOICE.mr) { voiceStop(); whStopRec(true); pop.querySelector('[data-a="mic"]').textContent = "🎙 Start"; pop.querySelector('[data-a="mic"]').classList.remove("live"); }
+      VOICE.eng = b.dataset.eng; try { localStorage.setItem("surgery-voice-eng", VOICE.eng); } catch(err) {}
+      pop.querySelectorAll("[data-eng]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      pop.querySelector(".vwmsel").hidden = VOICE.eng !== "whisper";
+      pop.querySelector(".vwm").textContent = VOICE.eng === "whisper" ? whStatus() : "";
+      msg.textContent = VOICE.eng === "whisper" ? "Tap Start, speak, then tap Stop — the text appears after you stop." : "";
+      return;
+    }
+    if (b.dataset.wm) {
+      VOICE.wm = b.dataset.wm; try { localStorage.setItem("surgery-voice-wm", VOICE.wm); } catch(err) {}
+      pop.querySelectorAll("[data-wm]").forEach(x => x.setAttribute("aria-pressed", x === b));
+      pop.querySelector(".vwm").textContent = whStatus(); return;
+    }
     const a = b.dataset.a, txt = ta.value.trim();
     if (a === "x") { voiceClose(); return; }
     if (a === "mic") { voiceMic(pop); return; }
@@ -927,9 +1049,11 @@ function voicePopup(st, scan){
       voiceClose();
     }
   });
+  if (VOICE.eng === "whisper") pop.querySelector(".vwm").textContent = whStatus();
   if (!st) setTimeout(() => voiceMic(pop), 60);   // start listening straight away for a new note
 }
 function voiceMic(pop){
+  if (VOICE.eng === "whisper") return whisperMic(pop);
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const ta = pop.querySelector("textarea"), btn = pop.querySelector('[data-a="mic"]'), msg = pop.querySelector(".vmsg");
   const idle = () => { btn.textContent = "🎙 Start"; btn.classList.remove("live"); };
