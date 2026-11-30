@@ -770,9 +770,9 @@ function convPopup(st, x, y, scan){
 document.addEventListener("pointerdown", e => { const p = document.getElementById("convPop"); if (p && !p.contains(e.target)) p.remove(); }, true);
 
 const VOICE = {rec:null, on:false, base:"", place:null, eat:false};
-const VOICE_SIZES = [["S",0.019],["M",0.024],["L",0.031]];
+const VOICE_SIZES = [["XXS",0.011],["XS",0.015],["S",0.019],["M",0.024],["L",0.031]];
 const VOICE_COLS = [["#1d1d1d","Black"],["#1f4fd1","Blue"],["#d32f2f","Red"],["#1638a8","Ink blue"]];
-try { VOICE.si = +localStorage.getItem("surgery-voice-size"); if (!(VOICE.si >= 0 && VOICE.si < 3)) VOICE.si = 1; } catch(e) { VOICE.si = 1; }
+try { const sv = localStorage.getItem("surgery-voice-size2"), old = localStorage.getItem("surgery-voice-size"); VOICE.si = sv != null ? +sv : (old != null ? +old + 2 : 3); if (!(VOICE.si >= 0 && VOICE.si < VOICE_SIZES.length)) VOICE.si = 3; } catch(e) { VOICE.si = 3; }
 try { VOICE.c = localStorage.getItem("surgery-voice-c") || ""; } catch(e) { VOICE.c = ""; }
 function voiceColor(){ if (VOICE.c) return VOICE.c; const t = TOOLS[INK.tool]; return t && (t.kind === "p" || t.kind === "i") ? t.c : "#1d1d1d"; }
 /* line height of a voice note, in page-width units */
@@ -866,8 +866,8 @@ function voiceBanner(show){
 function voicePopup(st, scan){
   voiceClose(); voiceBanner(false); VOICE.place = null;
   const pop = document.createElement("div"); pop.id = "voicePop";
-  let si = st ? Math.max(0, VOICE_SIZES.findIndex(z => Math.abs(z[1] - st.s) < 1e-4)) : VOICE.si, col = st ? st.c : voiceColor();
-  if (st && si < 0) si = 1;
+  let si = st ? VOICE_SIZES.findIndex(z => Math.abs(z[1] - st.s) < 1e-4) : VOICE.si, col = st ? st.c : voiceColor();
+  if (st && si < 0) si = 3;
   pop.innerHTML = `<div class="vt"><span>${st ? "✏️ Edit voice note" : "🎙 Voice note"}</span><button type="button" data-a="x" aria-label="Close">✕</button></div>
     <textarea placeholder="Tap Start and speak — or type here" autocapitalize="sentences"></textarea>
     <div class="vrow"><button type="button" data-a="mic" class="mic">🎙 Start</button>
@@ -892,7 +892,7 @@ function voicePopup(st, scan){
     const c = INK.card; if (!c) { voiceClose(); return; }
     if (!st && a === "place") {
       if (!txt) { msg.textContent = "Say or type something first."; return; }
-      try { localStorage.setItem("surgery-voice-size", si); localStorage.setItem("surgery-voice-c", col); } catch(err) {}
+      try { localStorage.setItem("surgery-voice-size2", si); localStorage.setItem("surgery-voice-c", col); } catch(err) {}
       VOICE.si = si; VOICE.c = col;
       VOICE.place = {txt, s: VOICE_SIZES[si][1], c: col}; voiceClose(); voiceBanner(true); return;
     }
@@ -1301,7 +1301,7 @@ setInterval(() => { if (ghTok && document.visibilityState === "visible") ghSync(
 ghShow(!!ghTok); if (ghTok) ghSync();
 
 /* ---------- Password lock: answers are stored encrypted ---------- */
-const ENC = { salt: "KN8bASfK4llqgaJXVVO6cw==", iter: 250000, check: "Si+/uLf8CeLaTafHy32Cfr1bILpHBlVSs23gdIyFPFRhbTXLWe4=", files: ["s-1.bin", "s-2.bin", "s-3.bin", "s-4.bin", "s-5.bin", "s-6.bin", "s-7.bin", "s-8.bin", "s-9.bin", "s-10.bin", "s-11.bin", "s-12.bin", "s-13.bin", "s-14.bin", "s-15.bin", "s-16.bin", "s-17.bin", "s-18.bin", "s-19.bin", "s-20.bin", "s-21.bin", "s-22.bin", "s-23.bin", "s-24.bin", "s-25.bin"], v: "1796047842" };
+const ENC = { salt: "KN8bASfK4llqgaJXVVO6cw==", iter: 250000, check: "mFCZu+WohmdpPLnSxduq/opzY4yjZOHLaagaxkSYrb+YK3kNagY=", files: ["s-1.bin", "s-2.bin", "s-3.bin", "s-4.bin", "s-5.bin", "s-6.bin", "s-7.bin", "s-8.bin", "s-9.bin", "s-10.bin", "s-11.bin", "s-12.bin", "s-13.bin", "s-14.bin", "s-15.bin", "s-16.bin", "s-17.bin", "s-18.bin", "s-19.bin", "s-20.bin", "s-21.bin", "s-22.bin", "s-23.bin", "s-24.bin", "s-25.bin"], v: "1796047925" };
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function keyFrom(pw) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
