@@ -1,4 +1,17 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>.q{color:#c62828;font-size:clamp(27px,5.8vw,38px);font-weight:700}#card #lock{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#lock form{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;max-width:360px;width:100%;display:grid;gap:12px}
+#lock h2{font-family:var(--display);margin:0;font-size:24px}
+#lock p{margin:0;color:var(--muted);font-size:14px}
+#lock input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg);color:var(--ink)}
+#lock button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+#lockMsg{color:var(--fail);font-size:14px;min-height:1em}
+.gh{margin:22px 0 0;border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
+.gh summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.gh p{margin:8px 0}
+.gh input{width:100%;font:14px ui-monospace,monospace;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--bg);color:var(--ink);margin-bottom:8px}
+.gh button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;margin-right:6px}
+.ghstate.on{color:var(--pass)} .ghmsg.ok{color:var(--pass)} .ghmsg.bad{color:var(--fail)}
+.back-q{color:#c62828;font-size:clamp(18px,3.6vw,21px);font-weight:700;line-height:1.3;margin:2px 4px 6px}[data-theme="dark"] .q,[data-theme="dark"] #card .back-q{color:#ff7b72}</style></head><body>
 <title>Surgery Flashcards</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,19 +70,6 @@ h1{font-family:var(--display);font-size:clamp(26px,5.5vw,36px);line-height:1.1;m
 .pen{font-family:var(--body);font-size:.8em;margin-left:6px}
 .hint{color:var(--muted);font-size:14px;margin:0}
 .back{padding:18px 16px 20px;display:grid;gap:12px}
-#lock{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
-#lock form{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;max-width:360px;width:100%;display:grid;gap:12px}
-#lock h2{font-family:var(--display);margin:0;font-size:24px}
-#lock p{margin:0;color:var(--muted);font-size:14px}
-#lock input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg);color:var(--ink)}
-#lock button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
-#lockMsg{color:var(--fail);font-size:14px;min-height:1em}
-.gh{margin:22px 0 0;border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
-.gh summary{cursor:pointer;font-weight:700;color:var(--ink)}
-.gh p{margin:8px 0}
-.gh input{width:100%;font:14px ui-monospace,monospace;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--bg);color:var(--ink);margin-bottom:8px}
-.gh button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;margin-right:6px}
-.ghstate.on{color:var(--pass)} .ghmsg.ok{color:var(--pass)} .ghmsg.bad{color:var(--fail)}
 .back-q{font-weight:700;font-size:15px;color:var(--muted);margin:0 4px}
 .mn{background:var(--mn-bg);color:var(--mn-ink);border:1px solid var(--mn-line);border-radius:10px;padding:12px 14px}
 .mn-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
