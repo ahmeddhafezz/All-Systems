@@ -114,6 +114,7 @@ h1{font-family:var(--display);font-size:clamp(26px,5.5vw,36px);line-height:1.1;m
 #voiceBanner{position:fixed;z-index:9002;top:10px;left:50%;transform:translateX(-50%);background:#1f6f43;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
 #voiceBanner button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:5px 11px;background:#fff;color:#1f6f43;cursor:pointer}
 .fab-col .voice{font-size:19px}
+.fab-col [data-act=paste]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #vAdj{position:absolute;z-index:30;border:2px dashed #1f6f43;border-radius:8px;background:rgba(31,111,67,.06);touch-action:none;cursor:move;box-sizing:border-box}
 #vAdj .vmv{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#1f6f43;color:#fff;display:grid;place-items:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 #vAdj .vrs{position:absolute;right:-16px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:50%;background:#fff;color:#1f6f43;border:2px solid #1f6f43;display:grid;place-items:center;font-size:17px;font-weight:700;cursor:ew-resize;box-shadow:0 2px 6px rgba(0,0,0,.3)}
@@ -637,7 +638,7 @@ function inkBar(){
     if (t.kind === "e") return `<button type="button" data-tool="er" aria-label="${t.label}" title="${t.label}" aria-pressed="${INK.tool==="er"}">🧽</button>`;
     if (t.kind === "i") return `<button type="button" class="ink" data-tool="${k}" aria-label="${t.label}" title="${t.label}" aria-pressed="${INK.tool===k}"><span style="font-size:18px;line-height:1;border-bottom:4px solid ${t.c};padding-bottom:1px">✒️</span></button>`;
     return `<button type="button" class="${t.kind==="h"||t.kind==="w"?"hl":""}${t.kind==="w"?" wo":""}" data-tool="${k}" aria-label="${t.label}" title="${t.label}" aria-pressed="${INK.tool===k}"><span class="sw" style="background:${t.c}"></span></button>`; };
-  const tools = INK.on ? `<div class="fab-col"><button type="button" data-tool="hd" aria-label="${TOOLS.hd.label}" title="${TOOLS.hd.label}" aria-pressed="${INK.tool==="hd"}">✋</button><i class="sep"></i>${sw("hy")}${sw("ho")}${sw("hw")}<i class="sep"></i>${sw("pk")}${sw("pr")}${sw("pb")}<i class="sep"></i>${sw("ik")}${sw("ib")}<i class="sep"></i><button type="button" data-act="conv" class="conv" aria-pressed="${!!INK.conv}" title="Convert my handwriting into neat text (needs internet). Tap a converted word to fix it." aria-label="Convert handwriting to neat text ${INK.conv ? "on" : "off"}">Aa</button><button type="button" data-act="voice" class="voice" title="Voice note: speak, then tap where to put the text" aria-label="Voice note">🎙</button><button type="button" data-act="paste" class="voice" title="Text box: paste text from anywhere and place it on the card" aria-label="Text box">📋</button><button type="button" data-act="neat" class="neat" aria-pressed="${INK.neat>0}" title="Neat writing: smooths your pen strokes and makes each word smaller after you pause. Tap to change size." aria-label="Neat writing ${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}">✨<small>${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}</small></button>${sw("er")}${TOOLS[INK.tool] && !["e","m"].includes(TOOLS[INK.tool].kind) ? `<i class="sep"></i><span class="sizes">${INK_SIZES.map(([n,m]) => { const px = Math.max(3, Math.round((TOOLS[INK.tool].kind === "h" || TOOLS[INK.tool].kind === "w" ? 9 : 6) * m)); return `<button type="button" data-size="${m}" aria-label="Thickness ${n}" title="Thickness ${n}" aria-pressed="${inkMult(INK.tool)===m}"><span class="dot" style="width:${px}px;height:${px}px;background:${TOOLS[INK.tool].c}"></span></button>`; }).join("")}</span>` : ""}<button type="button" data-act="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-act="clear" class="danger${INK.clearArm?" armed":""}" aria-label="Clear this card's notes" title="Clear this card's notes">${INK.clearArm ? "Sure?" : "🗑"}</button><i class="sep"></i><button type="button" data-act="pos" class="pos" aria-label="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}" title="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}">${INK.pos==="top" ? "⬅" : "⬆"}</button></div>` : "";
+  const tools = INK.on ? `<div class="fab-col"><button type="button" data-tool="hd" aria-label="${TOOLS.hd.label}" title="${TOOLS.hd.label}" aria-pressed="${INK.tool==="hd"}">✋</button><i class="sep"></i>${sw("hy")}${sw("ho")}${sw("hw")}<i class="sep"></i>${sw("pk")}${sw("pr")}${sw("pb")}<i class="sep"></i>${sw("ik")}${sw("ib")}<i class="sep"></i><button type="button" data-act="conv" class="conv" aria-pressed="${!!INK.conv}" title="Convert my handwriting into neat text (needs internet). Tap a converted word to fix it." aria-label="Convert handwriting to neat text ${INK.conv ? "on" : "off"}">Aa</button><button type="button" data-act="voice" class="voice" title="Voice note: speak, then tap where to put the text" aria-label="Voice note">🎙</button><button type="button" data-act="paste" class="voice" title="Tap: paste what you copied, then tap where it goes. Hold: open the text box" aria-label="Paste text">📋</button><button type="button" data-act="neat" class="neat" aria-pressed="${INK.neat>0}" title="Neat writing: smooths your pen strokes and makes each word smaller after you pause. Tap to change size." aria-label="Neat writing ${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}">✨<small>${INK.neat ? Math.round(NEAT_STEPS[INK.neat]*100) + "%" : "off"}</small></button>${sw("er")}${TOOLS[INK.tool] && !["e","m"].includes(TOOLS[INK.tool].kind) ? `<i class="sep"></i><span class="sizes">${INK_SIZES.map(([n,m]) => { const px = Math.max(3, Math.round((TOOLS[INK.tool].kind === "h" || TOOLS[INK.tool].kind === "w" ? 9 : 6) * m)); return `<button type="button" data-size="${m}" aria-label="Thickness ${n}" title="Thickness ${n}" aria-pressed="${inkMult(INK.tool)===m}"><span class="dot" style="width:${px}px;height:${px}px;background:${TOOLS[INK.tool].c}"></span></button>`; }).join("")}</span>` : ""}<button type="button" data-act="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-act="clear" class="danger${INK.clearArm?" armed":""}" aria-label="Clear this card's notes" title="Clear this card's notes">${INK.clearArm ? "Sure?" : "🗑"}</button><i class="sep"></i><button type="button" data-act="pos" class="pos" aria-label="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}" title="${INK.pos==="top" ? "Move tools to the left side" : "Move tools to the top"}">${INK.pos==="top" ? "⬅" : "⬆"}</button></div>` : "";
   return `<button type="button" class="tog" data-act="toggle" aria-pressed="${INK.on}" aria-label="${INK.on ? "Stop drawing" : "Draw on the answer"}" title="${INK.on ? "Stop drawing" : "Draw on the answer"}">${INK.on ? "✓" : "✏️"}</button>${tools}`;
 }
 function inkRefreshBar(){ const f = $("inkfab"); if (!f) return; const cd = $("card"); if (cd) cd.classList.toggle("panmode", INK.on && INK.tool === "hd"); f.classList.toggle("top", INK.pos === "top"); f.innerHTML = inkBar(); f.hidden = !((view.flipped || prefs.study) && view.queue[0]); vvPlace(); }
@@ -1088,10 +1089,29 @@ function voiceClose(){ voiceStop(); whStopRec(true); const p = document.getEleme
 function voiceBanner(show){
   let b = document.getElementById("voiceBanner"); if (b) b.remove(); if (!show) return;
   b = document.createElement("div"); b.id = "voiceBanner";
-  b.innerHTML = `<span>📍 Tap on the card where the ${VOICE.place && VOICE.place.pm ? "text box" : "note"} should start</span><button type="button">Cancel</button>`;
+  b.innerHTML = `<span>📍 Tap on the card where the ${VOICE.place && VOICE.place.pm ? "pasted text" : "note"} should start</span><button type="button">Cancel</button>`;
   b.querySelector("button").onclick = () => { VOICE.place = null; voiceBanner(false); };
   document.body.appendChild(b);
 }
+function pasteJoin(t){ return String(t).replace(/\r/g, "").replace(/([^\n])\n(?!\n)(?!\s*(?:[-•▪●◦*]|\d+[.)]|[a-z][.)]\s))/g, "$1 ").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); }
+/* 📋 tap = paste the clipboard straight onto the card (tap where it goes); long-press = open the text-box panel */
+async function pasteQuick(){
+  let t = "";
+  try { t = await navigator.clipboard.readText(); } catch(e) { voicePopup(null, null, "paste"); const m = document.querySelector("#voicePop .vmsg"); if (m) m.textContent = "Your browser didn't allow direct pasting — long-press in the box and choose Paste."; return; }
+  t = pasteJoin(t || "");
+  if (!t) { voicePopup(null, null, "paste"); const m = document.querySelector("#voicePop .vmsg"); if (m) m.textContent = "The clipboard is empty — copy some text first, or type here."; return; }
+  let pf = {}; try { pf = JSON.parse(localStorage.getItem("surgery-paste") || "{}"); } catch(e) {}
+  const si = pf.si != null ? pf.si : VOICE.si, c = pf.c || voiceColor();
+  voiceClose(); VOICE.place = {txt: t, s: VOICE_SIZES[si][1], c, pm: 1}; voiceBanner(true);
+}
+let PASTE_LP = null, PASTE_EAT = false;
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest && e.target.closest('[data-act="paste"]'); if (!b) return;
+  clearTimeout(PASTE_LP); PASTE_EAT = false;
+  PASTE_LP = setTimeout(() => { PASTE_EAT = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch(err) {} document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); voicePopup(null, null, "paste"); }, 500);
+}, true);
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('[data-act="paste"]')) clearTimeout(PASTE_LP); }, true));
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest('[data-act="paste"]')) e.preventDefault(); }, true);
 /* the voice panel — new note (st = null) or edit an existing one */
 function voicePopup(st, scan, mode){
   voiceClose(); voiceBanner(false); VOICE.place = null;
@@ -1100,11 +1120,10 @@ function voicePopup(st, scan, mode){
   let pf = {};
   try { pf = JSON.parse(localStorage.getItem("surgery-paste") || "{}"); } catch(e) {}
   let si = st ? VOICE_SIZES.findIndex(z => Math.abs(z[1] - st.s) < 1e-4) : (PM ? (pf.si != null ? pf.si : 2) : VOICE.si), col = st ? st.c : (PM ? (pf.c || "#1d1d1d") : voiceColor());
-  let tf = st ? !!st.f : (PM ? pf.f !== 0 : false), tbx = st ? !!st.bx : (PM ? pf.bx !== 0 : false);
+  let tf = false, tbx = false;   // pasted text is written in the same handwriting as voice notes, no background
   if (st && si < 0) si = 3;
-  pop.innerHTML = `<div class="vt"><span>${PM ? (st ? "✏️ Edit text box" : "📋 Text box") : (st ? "✏️ Edit voice note" : "🎙 Voice note")}</span><button type="button" data-a="x" aria-label="Close">✕</button></div>
+  pop.innerHTML = `<div class="vt"><span>${PM ? (st ? "✏️ Edit pasted text" : "📋 Paste text") : (st ? "✏️ Edit voice note" : "🎙 Voice note")}</span><button type="button" data-a="x" aria-label="Close">✕</button></div>
     <textarea placeholder="${PM ? "Paste (or type) your text here" : "Tap Start and speak — or type here"}" autocapitalize="sentences"></textarea>
-    ${PM ? `<div class="vrow"><span>Font:</span><button type="button" data-tf="1" aria-pressed="${tf}">Typed</button><button type="button" data-tf="0" aria-pressed="${!tf}" style="font-family:KalamInk,cursive">Handwriting</button><span style="flex:1"></span><button type="button" data-a="bx" aria-pressed="${tbx}" title="Cream box with a border behind the text">▢ Box</button></div>` : ""}
     <div class="vrow">${PM ? `<button type="button" data-a="paste">📋 Paste</button><button type="button" data-a="join" title="Join lines that were broken in the middle of sentences (copied from a PDF)">↩︎ Fix line breaks</button>` : `<button type="button" data-a="mic" class="mic">🎙 Start</button>`}
       <span style="flex:1"></span>
       ${VOICE_SIZES.map((z, i) => `<button type="button" data-s="${i}" aria-pressed="${i === si}" title="Text size ${z[0]}">${z[0]}</button>`).join("")}
@@ -1137,7 +1156,7 @@ function voicePopup(st, scan, mode){
       return;
     }
     if (b.dataset.a === "join") {
-      ta.value = ta.value.replace(/\r/g, "").replace(/([^\n])\n(?!\n)(?!\s*(?:[-•▪●◦*]|\d+[.)]|[a-z][.)]\s))/g, "$1 ").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+      ta.value = pasteJoin(ta.value);
       msg.textContent = "Lines joined — bullets and numbered points kept on their own lines."; return;
     }
     if (b.dataset.eng) {
@@ -1161,7 +1180,7 @@ function voicePopup(st, scan, mode){
     if (!st && a === "place") {
       if (!txt) { msg.textContent = PM ? "Paste some text first." : "Say or type something first."; return; }
       if (PM) { try { localStorage.setItem("surgery-paste", JSON.stringify({si, c: col, f: tf ? 1 : 0, bx: tbx ? 1 : 0})); } catch(err) {}
-        VOICE.place = {txt, s: VOICE_SIZES[si][1], c: col, pm: 1, f: tf, bx: tbx}; voiceClose(); voiceBanner(true); return; }
+        VOICE.place = {txt, s: VOICE_SIZES[si][1], c: col, pm: 1}; voiceClose(); voiceBanner(true); return; }
       try { localStorage.setItem("surgery-voice-size2", si); localStorage.setItem("surgery-voice-c", col); } catch(err) {}
       VOICE.si = si; VOICE.c = col;
       VOICE.place = {txt, s: VOICE_SIZES[si][1], c: col}; voiceClose(); voiceBanner(true); return;
@@ -1480,7 +1499,7 @@ $("inkfab").addEventListener("click", e => {
   const act = b.dataset.act;
   if (act === "toggle") { INK.on = !INK.on; INK.clearArm = 0; $("card").classList.toggle("inking", INK.on); inkRefreshBar(); return; }
   if (act === "voice") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); voicePopup(null); return; }
-  if (act === "paste") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); voicePopup(null, null, "paste"); return; }
+  if (act === "paste") { if (PASTE_EAT) { PASTE_EAT = false; return; } document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); pasteQuick(); return; }
   if (act === "conv") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); INK.conv = !INK.conv; try { localStorage.setItem("surgery-ink-conv", INK.conv ? "1" : "0"); } catch(err) {} inkRefreshBar(); return; }
   if (act === "neat") { document.querySelectorAll("#card .scan").forEach(s => s._neatFlush && s._neatFlush()); INK.neat = (INK.neat + 1) % NEAT_STEPS.length; try { localStorage.setItem("surgery-ink-neat", String(INK.neat)); } catch(err) {} inkRefreshBar(); return; }
   if (act === "undo") { inkUndo(); return; }
